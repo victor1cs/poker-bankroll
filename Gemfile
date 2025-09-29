@@ -27,7 +27,7 @@ gem "rails-i18n", "~> 8.0"
 # Redis client for Ruby
 gem "redis", "~> 5.0"
 # Background job processing using Redis
-gem "sidekiq", "~> 7.0"
+gem "sidekiq", "~> 8.0"
 # Database-backed adapter for Rails.cache
 gem "solid_cache"
 # Database-backed adapter for Action Cable
