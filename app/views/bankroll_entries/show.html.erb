@@ -1,0 +1,234 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+  <!-- Breadcrumb (oculto no mobile) -->
+  <nav class="hidden sm:flex mb-8" aria-label="Breadcrumb">
+    <ol class="flex items-center space-x-4">
+      <li>
+        <%= link_to root_path, class: "text-slate-500 hover:text-slate-700" do %>
+          Dashboard
+        <% end %>
+      </li>
+      <li>
+        <svg class="flex-shrink-0 h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+        </svg>
+      </li>
+      <li>
+        <%= link_to bankroll_entries_path, class: "text-slate-500 hover:text-slate-700" do %>
+          Movimentações
+        <% end %>
+      </li>
+      <li>
+        <svg class="flex-shrink-0 h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+        </svg>
+      </li>
+      <li class="text-slate-900 font-medium">Detalhes</li>
+    </ol>
+  </nav>
+
+  <!-- Header -->
+  <div class="mb-6 sm:mb-8">
+    <!-- Botão voltar no mobile -->
+    <div class="sm:hidden mb-4">
+      <%= link_to bankroll_entries_path, class: "inline-flex items-center text-slate-600 hover:text-slate-900" do %>
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Voltar
+      <% end %>
+    </div>
+    
+    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Detalhes da Movimentação</h1>
+        <p class="text-slate-600 text-sm sm:text-base"><%= @bankroll_entry.description %></p>
+      </div>
+      <div class="mt-4 sm:mt-0 flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
+        <%= link_to "Editar", edit_bankroll_entry_path(@bankroll_entry), 
+                    class: "w-full sm:w-auto text-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors" %>
+        <%= link_to "Excluir", @bankroll_entry, 
+                    data: { 
+                      turbo_method: :delete,
+                      turbo_confirm: "Tem certeza que deseja excluir esta movimentação?" 
+                    },
+                    class: "w-full sm:w-auto text-center bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors" %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cartão principal -->
+  <div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
+    <!-- Header do cartão com valor -->
+    <div class="px-4 sm:px-6 py-4 bg-slate-50 border-b border-slate-200">
+      <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center">
+        <div class="flex items-center space-x-3 mb-3 sm:mb-0">
+          <!-- Badge do tipo -->
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
+            <%= @bankroll_entry.income? ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
+            <%= case @bankroll_entry.entry_type
+                when 'deposit' then '💰 Depósito'
+                when 'tournament_prize' then '🏆 Prêmio de Torneio'
+                when 'tournament_buy_in' then '🎫 Buy-in de Torneio'
+                when 'cash_out' then '💸 Saque'
+                when 'transfer' then '🔄 Transferência'
+                when 'adjustment' then '⚙️ Ajuste'
+                else @bankroll_entry.entry_type.humanize
+                end %>
+          </span>
+          <!-- Data -->
+          <span class="text-sm text-slate-600">
+            <%= I18n.l(@bankroll_entry.entry_date, format: :long) %>
+          </span>
+        </div>
+        <!-- Valor -->
+        <div class="text-right">
+          <span class="text-2xl sm:text-3xl font-bold <%= @bankroll_entry.real_amount >= 0 ? 'text-green-600' : 'text-red-600' %>">
+            <%= @bankroll_entry.real_amount >= 0 ? '+' : '' %>R$ <%= number_with_precision(@bankroll_entry.real_amount.abs, precision: 2, delimiter: '.', separator: ',') %>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conteúdo do cartão -->
+    <div class="px-4 sm:px-6 py-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Informações Básicas -->
+        <div class="space-y-4">
+          <h3 class="text-base sm:text-lg font-medium text-slate-900 border-b border-slate-200 pb-2">
+            Informações Básicas
+          </h3>
+
+          <div class="space-y-3">
+            <!-- Descrição -->
+            <div>
+              <dt class="text-sm font-medium text-slate-600">Descrição</dt>
+              <dd class="mt-1 text-sm text-slate-900"><%= @bankroll_entry.description %></dd>
+            </div>
+
+            <!-- Data -->
+            <div>
+              <dt class="text-sm font-medium text-slate-600">Data</dt>
+              <dd class="mt-1 text-sm text-slate-900">
+                <%= I18n.l(@bankroll_entry.entry_date, format: :long) %>
+                <span class="text-xs text-slate-500 ml-2">
+                  (<%= time_ago_in_words(@bankroll_entry.entry_date) %> atrás)
+                </span>
+              </dd>
+            </div>
+
+            <!-- Bankroll -->
+            <div>
+              <dt class="text-sm font-medium text-slate-600">Bankroll</dt>
+              <dd class="mt-1 text-sm text-slate-900"><%= @bankroll_entry.bankroll.user.email %></dd>
+            </div>
+
+            <!-- Data de criação -->
+            <div>
+              <dt class="text-sm font-medium text-slate-600">Registrado em</dt>
+              <dd class="mt-1 text-sm text-slate-900">
+                <%= I18n.l(@bankroll_entry.created_at, format: :short) %>
+              </dd>
+            </div>
+          </div>
+        </div>
+
+        <!-- Informações Adicionais -->
+        <div class="space-y-4">
+          <h3 class="text-base sm:text-lg font-medium text-slate-900 border-b border-slate-200 pb-2">
+            Detalhes Adicionais
+          </h3>
+
+          <div class="space-y-3">
+            
+            <!-- Torneio (se houver) -->
+            <% if @bankroll_entry.tournament.present? %>
+              <div class="p-3 sm:p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h4 class="font-medium text-blue-900 text-sm sm:text-base mb-3">🏆 Informações do Torneio</h4>
+                
+                <div class="space-y-2">
+                  <!-- Nome do torneio -->
+                  <div>
+                    <dt class="text-sm font-medium text-slate-600">Torneio</dt>
+                    <dd class="mt-1">
+                      <%= link_to @bankroll_entry.tournament.name, tournament_path(@bankroll_entry.tournament), 
+                                  class: "text-sm text-blue-600 hover:text-blue-700 font-medium" %>
+                    </dd>
+                  </div>
+
+                  <!-- Grid responsivo para detalhes do torneio -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Posição -->
+                    <% if @bankroll_entry.position.present? %>
+                      <div>
+                        <dt class="text-sm font-medium text-slate-600">Posição Final</dt>
+                        <dd class="mt-1 text-sm text-slate-900">
+                          <%= @bankroll_entry.position %>º lugar
+                        </dd>
+                      </div>
+                    <% end %>
+
+                    <!-- Total de jogadores -->
+                    <% if @bankroll_entry.players_count.present? %>
+                      <div>
+                        <dt class="text-sm font-medium text-slate-600">Total de Jogadores</dt>
+                        <dd class="mt-1 text-sm text-slate-900">
+                          <%= @bankroll_entry.players_count %> jogadores
+                        </dd>
+                      </div>
+                    <% end %>
+                  </div>
+
+                  <!-- Prêmio ganho -->
+                  <% if @bankroll_entry.prize_won.present? && @bankroll_entry.prize_won > 0 %>
+                    <div>
+                      <dt class="text-sm font-medium text-slate-600">Prêmio Ganho</dt>
+                      <dd class="mt-1 text-sm font-semibold text-green-600">
+                        R$ <%= number_with_precision(@bankroll_entry.prize_won, precision: 2, delimiter: '.', separator: ',') %>
+                      </dd>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+
+            <!-- Observações -->
+            <% if @bankroll_entry.notes.present? %>
+              <div>
+                <dt class="text-sm font-medium text-slate-600">Observações</dt>
+                <dd class="mt-1 text-sm text-slate-900 bg-slate-50 p-3 rounded-lg">
+                  <%= simple_format(@bankroll_entry.notes) %>
+                </dd>
+              </div>
+            <% end %>
+
+            <!-- Se não há informações extras -->
+            <% if @bankroll_entry.tournament.blank? && @bankroll_entry.notes.blank? %>
+              <div class="text-center py-8">
+                <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span class="text-slate-400">📝</span>
+                </div>
+                <p class="text-sm text-slate-500">Nenhuma informação adicional</p>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer com ações -->
+    <div class="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-3 sm:space-y-0">
+        <div class="text-xs text-slate-500">
+          Última atualização: <%= I18n.l(@bankroll_entry.updated_at, format: :short) %>
+        </div>
+        <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3 w-full sm:w-auto">
+          <%= link_to "← Voltar à Lista", bankroll_entries_path, 
+                      class: "w-full sm:w-auto text-center px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors" %>
+          <%= link_to "Editar Movimentação", edit_bankroll_entry_path(@bankroll_entry), 
+                      class: "w-full sm:w-auto text-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

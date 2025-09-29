@@ -1,0 +1,258 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+  <!-- Breadcrumb (oculto no mobile) -->
+  <nav class="hidden sm:flex mb-8" aria-label="Breadcrumb">
+    <ol class="flex items-center space-x-4">
+      <li>
+        <%= link_to root_path, class: "text-slate-500 hover:text-slate-700" do %>
+          Dashboard
+        <% end %>
+      </li>
+      <li>
+        <svg class="flex-shrink-0 h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+        </svg>
+      </li>
+      <li>
+        <%= link_to bankroll_entries_path, class: "text-slate-500 hover:text-slate-700" do %>
+          Movimentações
+        <% end %>
+      </li>
+      <li>
+        <svg class="flex-shrink-0 h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+        </svg>
+      </li>
+      <li class="text-slate-900 font-medium">Nova Movimentação</li>
+    </ol>
+  </nav>
+
+  <!-- Header -->
+  <div class="mb-6 sm:mb-8">
+    <!-- Botão voltar no mobile -->
+    <div class="sm:hidden mb-4">
+      <%= link_to bankroll_entries_path, class: "inline-flex items-center text-slate-600 hover:text-slate-900" do %>
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Voltar
+      <% end %>
+    </div>
+    
+    <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Nova Movimentação</h1>
+    <p class="text-slate-600 text-sm sm:text-base">Registre uma entrada ou saída no seu bankroll</p>
+  </div>
+
+  <!-- Formulário -->
+  <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-6">
+    <%= form_with model: @bankroll_entry, local: true, class: "space-y-6" do |form| %>
+      
+      <!-- Erros -->
+      <% errors_to_show = @bankroll_entry.errors.any? ? @bankroll_entry.errors.full_messages : (@errors || []) %>
+      <% if errors_to_show.any? %>
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div class="flex">
+            <div class="flex-shrink-0">
+              <svg class="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+              </svg>
+            </div>
+            <div class="ml-3">
+              <h3 class="text-sm font-medium text-red-800">Corrija os seguintes erros:</h3>
+              <ul class="mt-1 text-sm text-red-700 list-disc list-inside">
+                <% errors_to_show.each do |message| %>
+                  <li><%= message %></li>
+                <% end %>
+              </ul>
+            </div>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Layout responsivo: stack no mobile, side-by-side no desktop -->
+      <div class="space-y-6 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
+        
+        <!-- Seção 1: Informações Básicas -->
+        <div class="space-y-4">
+          <h3 class="text-base sm:text-lg font-medium text-slate-900 border-b border-slate-200 pb-2">
+            Informações Básicas
+          </h3>
+
+          <!-- Tipo -->
+          <div>
+            <%= form.label :entry_type, "Tipo de Movimentação", class: "block text-sm font-medium text-slate-700 mb-2" %>
+            <%= form.select :entry_type, 
+                           options_for_select([
+                             ['💰 Depósito', 'deposit'],
+                             ['🏆 Prêmio de Torneio', 'tournament_prize'],
+                             ['🎫 Buy-in de Torneio', 'tournament_buy_in'],
+                             ['💸 Saque', 'cash_out'],
+                             ['🔄 Transferência', 'transfer'],
+                             ['⚙️ Ajuste', 'adjustment']
+                           ], @bankroll_entry.entry_type), 
+                           { prompt: "Selecione o tipo" }, 
+                           { class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent", 
+                             onchange: "toggleTournamentFields()" } %>
+          </div>
+
+          <!-- Valor -->
+          <div>
+            <%= form.label :amount, "Valor (R$)", class: "block text-sm font-medium text-slate-700 mb-2" %>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <span class="text-slate-500">R$</span>
+              </div>
+              <%= form.number_field :amount, 
+                                    step: 0.01, 
+                                    placeholder: "0,00",
+                                    class: "w-full pl-12 pr-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+            </div>
+            <p class="text-xs text-slate-500 mt-1" id="amount-help">
+              Digite o valor absoluto - o sistema calculará automaticamente se é entrada ou saída
+            </p>
+          </div>
+
+          <!-- Data -->
+          <div>
+            <%= form.label :entry_date, "Data", class: "block text-sm font-medium text-slate-700 mb-2" %>
+            <%= form.date_field :entry_date, 
+                               class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+          </div>
+
+          <!-- Descrição -->
+          <div>
+            <%= form.label :description, "Descrição", class: "block text-sm font-medium text-slate-700 mb-2" %>
+            <%= form.text_field :description, 
+                               placeholder: "Ex: Depósito inicial, Prêmio WSOP...",
+                               class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+          </div>
+        </div>
+
+        <!-- Seção 2: Detalhes Adicionais -->
+        <div class="space-y-4">
+          <h3 class="text-base sm:text-lg font-medium text-slate-900 border-b border-slate-200 pb-2">
+            Detalhes Adicionais
+          </h3>
+
+          <!-- Campos de Torneio (condicionais) -->
+          <div id="tournament-fields" style="display: none;">
+            <div class="space-y-4 p-3 sm:p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <h4 class="font-medium text-blue-900 text-sm sm:text-base">Informações do Torneio</h4>
+              
+              <!-- Torneio -->
+              <div>
+                <%= form.label :tournament_id, "Torneio", class: "block text-sm font-medium text-slate-700 mb-1" %>
+                <%= form.collection_select :tournament_id, 
+                                          (@tournaments + @public_tournaments).uniq, 
+                                          :id, :name, 
+                                          { prompt: "Selecione o torneio (opcional)" },
+                                          { class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" } %>
+              </div>
+
+              <!-- Grid responsivo para posição e jogadores -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Posição -->
+                <div>
+                  <%= form.label :position, "Posição Final", class: "block text-sm font-medium text-slate-700 mb-1" %>
+                  <%= form.number_field :position, 
+                                       placeholder: "Ex: 15",
+                                       class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+                </div>
+
+                <!-- Total de jogadores -->
+                <div>
+                  <%= form.label :players_count, "Total de Jogadores", class: "block text-sm font-medium text-slate-700 mb-1" %>
+                  <%= form.number_field :players_count, 
+                                       placeholder: "Ex: 150",
+                                       class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+                </div>
+              </div>
+
+              <!-- Prêmio ganho -->
+              <div>
+                <%= form.label :prize_won, "Prêmio Ganho (R$)", class: "block text-sm font-medium text-slate-700 mb-1" %>
+                <div class="relative">
+                  <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <span class="text-slate-500">R$</span>
+                  </div>
+                  <%= form.number_field :prize_won, 
+                                      step: 0.01, 
+                                      placeholder: "0,00",
+                                      class: "w-full pl-12 pr-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                  Este valor será automaticamente usado como o valor da movimentação
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Observações -->
+          <div>
+            <%= form.label :notes, "Observações", class: "block text-sm font-medium text-slate-700 mb-2" %>
+            <%= form.text_area :notes, 
+                              rows: 3, 
+                              placeholder: "Observações adicionais...",
+                              class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botões (responsivos) -->
+      <div class="flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-4 pt-6 border-t border-slate-200">
+        <%= link_to "Cancelar", bankroll_entries_path, 
+                    class: "w-full sm:w-auto text-center px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors" %>
+        <%= form.submit "Salvar Movimentação", 
+                       class: "w-full sm:w-auto px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<script>
+  function toggleTournamentFields() {
+    const entryType = document.querySelector('#bankroll_entry_entry_type').value;
+    const tournamentFields = document.querySelector('#tournament-fields');
+    const amountHelp = document.querySelector('#amount-help');
+    
+    if (entryType === 'tournament_prize' || entryType === 'tournament_buy_in') {
+      tournamentFields.style.display = 'block';
+      
+      if (entryType === 'tournament_buy_in') {
+        amountHelp.textContent = 'Para buy-ins, você pode deixar vazio se selecionar um torneio (usará o valor do torneio automaticamente)';
+      } else {
+        amountHelp.textContent = 'Para prêmios, use o campo "Prêmio Ganho" abaixo ou preencha aqui o valor total ganho';
+      }
+    } else {
+      tournamentFields.style.display = 'none';
+      amountHelp.textContent = 'Digite o valor absoluto - o sistema calculará automaticamente se é entrada ou saída';
+    }
+  }
+
+  // Adicionar funcionalidade para sincronizar prize_won com amount
+  function syncPrizeWonWithAmount() {
+    const entryType = document.querySelector('#bankroll_entry_entry_type');
+    const amountField = document.querySelector('#bankroll_entry_amount');
+    const prizeWonField = document.querySelector('#bankroll_entry_prize_won');
+
+    if (!entryType || !amountField || !prizeWonField) return;
+
+    // Quando prize_won muda e é um prêmio de torneio
+    prizeWonField.addEventListener('input', function() {
+      if (entryType.value === 'tournament_prize' && this.value) {
+        amountField.value = this.value;
+      }
+    });
+
+    // Quando amount muda e é um prêmio de torneio
+    amountField.addEventListener('input', function() {
+      if (entryType.value === 'tournament_prize' && this.value) {
+        prizeWonField.value = this.value;
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    toggleTournamentFields();
+    syncPrizeWonWithAmount();
+  });
+</script>

@@ -1,0 +1,17 @@
+.git
+.gitignore
+README.md
+Dockerfile
+.dockerignore
+.byebug_history
+.bundle
+vendor/bundle
+node_modules
+npm-debug.log
+.env
+.env.*
+tmp/
+log/
+coverage/
+.rspec_status
+.DS_Store

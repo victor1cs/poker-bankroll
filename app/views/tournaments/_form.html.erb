@@ -1,0 +1,140 @@
+<%= form_with model: tournament, local: true, class: "space-y-6" do |form| %>
+  
+  <!-- Erros -->
+  <% if tournament.errors.any? %>
+    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <svg class="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+          </svg>
+        </div>
+        <div class="ml-3">
+          <h3 class="text-sm font-medium text-red-800">Corrija os seguintes erros:</h3>
+          <ul class="mt-1 text-sm text-red-700 list-disc list-inside">
+            <% tournament.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- Layout responsivo: stack no mobile, side-by-side no desktop -->
+  <div class="space-y-6 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
+    
+    <!-- Seção 1: Informações Básicas -->
+    <div class="space-y-4">
+      <h3 class="text-base sm:text-lg font-medium text-slate-900 border-b border-slate-200 pb-2">
+        Informações Básicas
+      </h3>
+
+      <!-- Nome do Torneio -->
+      <div>
+        <%= form.label :name, "Nome do Torneio", class: "block text-sm font-medium text-slate-700 mb-2" %>
+        <%= form.text_field :name, 
+                           placeholder: "Ex: WSOP Main Event, Sunday Million...",
+                           class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+      </div>
+
+      <!-- Buy-in -->
+      <div>
+        <%= form.label :buy_in, "Buy-in (R$)", class: "block text-sm font-medium text-slate-700 mb-2" %>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <span class="text-slate-500">R$</span>
+          </div>
+          <%= form.number_field :buy_in, 
+                               step: 0.01, 
+                               placeholder: "0,00",
+                               class: "w-full pl-12 pr-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+        </div>
+      </div>
+
+      <!-- Data -->
+      <div>
+        <%= form.label :date, "Data do Torneio", class: "block text-sm font-medium text-slate-700 mb-2" %>
+        <%= form.datetime_local_field :date, 
+                                     class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+      </div>
+
+      <!-- Local -->
+      <div>
+        <%= form.label :local, "Local", class: "block text-sm font-medium text-slate-700 mb-2" %>
+        <%= form.text_field :local, 
+                            placeholder: "Ex: PokerStars, Casino Iguazu...",
+                            class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+      </div>
+    </div>
+
+    <!-- Seção 2: Detalhes do Torneio -->
+    <div class="space-y-4">
+      <h3 class="text-base sm:text-lg font-medium text-slate-900 border-b border-slate-200 pb-2">
+        Detalhes do Torneio
+      </h3>
+
+      <!-- Tipo de Acesso -->
+      <div>
+        <%= form.label :access_type, "Tipo de Acesso", class: "block text-sm font-medium text-slate-700 mb-2" %>
+        <%= form.select :access_type, 
+                       options_for_select([
+                         ['🔒 Privado (apenas para mim)', 'user_private'],
+                         ['🌐 Público (visível para outros)', 'public']
+                       ], tournament.access_type), 
+                       { prompt: "Selecione o tipo de acesso" }, 
+                       { class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" } %>
+        <p class="text-xs text-slate-500 mt-1">
+          Torneios públicos podem ser usados por outros usuários em suas movimentações
+        </p>
+      </div>
+
+      <!-- Grid responsivo para campos menores -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Tipo de Torneio -->
+        <div>
+          <%= form.label :tournament_type, "Tipo", class: "block text-sm font-medium text-slate-700 mb-1" %>
+          <%= form.select :tournament_type, 
+                         options_for_select([
+                           ['', ''],
+                           ['MTT', 'mtt'],
+                           ['Sit & Go', 'sng'],
+                           ['Cash Game', 'cash'],
+                           ['Freeroll', 'freeroll'],
+                           ['Satélite', 'satellite']
+                         ], tournament.tournament_type), 
+                         {},
+                         { class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" } %>
+        </div>
+      </div>
+
+      <!-- Número de Jogadores -->
+      <div>
+        <%= form.label :players_count, "Número de Jogadores (estimado)", class: "block text-sm font-medium text-slate-700 mb-2" %>
+        <%= form.number_field :players_count, 
+                             placeholder: "Ex: 150",
+                             class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+        <p class="text-xs text-slate-500 mt-1">
+          Pode ser ajustado depois nas movimentações específicas
+        </p>
+      </div>
+
+      <!-- Observações -->
+      <div>
+        <%= form.label :description, "Observações", class: "block text-sm font-medium text-slate-700 mb-2" %>
+        <%= form.text_area :description, 
+                          rows: 4, 
+                          placeholder: "Observações sobre o torneio, estrutura, etc...",
+                          class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botões (responsivos) -->
+  <div class="flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-4 pt-6 border-t border-slate-200">
+    <%= link_to "Cancelar", tournaments_path, 
+                class: "w-full sm:w-auto text-center px-4 py-2 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors" %>
+    <%= form.submit tournament.persisted? ? "Atualizar Torneio" : "Criar Torneio", 
+                class: "w-full sm:w-auto px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" %>
+  </div>
+<% end %>

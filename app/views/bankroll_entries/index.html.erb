@@ -1,0 +1,263 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+  <!-- Header -->
+  <div class="mb-6 sm:mb-8 flex flex-col space-y-4 sm:space-y-0 sm:flex-row sm:justify-between sm:items-center">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Movimentações</h1>
+      <p class="text-slate-600 text-sm sm:text-base">Histórico completo do seu bankroll</p>
+    </div>
+    <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
+      <%= link_to new_bankroll_entry_path(type: 'deposit'), 
+                  class: "bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center" do %>
+        <span class="mr-1">+</span> Nova Entrada
+      <% end %>
+      <%= link_to new_bankroll_entry_path(type: 'cash_out'), 
+                  class: "bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center" do %>
+        <span class="mr-1">-</span> Nova Saída
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Estatísticas -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+    <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-6">
+      <p class="text-sm font-medium text-slate-600">Saldo Total</p>
+      <p class="text-xl sm:text-2xl font-bold <%= @total_balance >= 0 ? 'text-green-600' : 'text-red-600' %>">
+        <%= @total_balance >= 0 ? '+' : '' %>R$ <%= number_with_precision(@total_balance.abs, precision: 2, delimiter: '.', separator: ',') %>
+      </p>
+    </div>
+    <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-6">
+      <p class="text-sm font-medium text-slate-600">Movimentações</p>
+      <p class="text-xl sm:text-2xl font-bold text-slate-900"><%= @entries_count %></p>
+    </div>
+    <div class="bg-white rounded-lg border border-slate-200 p-4 sm:p-6">
+      <p class="text-sm font-medium text-slate-600">Este Mês</p>
+      <p class="text-xl sm:text-2xl font-bold <%= @monthly_total >= 0 ? 'text-green-600' : 'text-red-600' %>">
+        <%= @monthly_total >= 0 ? '+' : '' %>R$ <%= number_with_precision(@monthly_total.abs, precision: 2, delimiter: '.', separator: ',') %>
+      </p>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="bg-white rounded-lg border border-slate-200 p-4 mb-6">
+    <%= form_with url: bankroll_entries_path, method: :get, local: true, 
+                  class: "space-y-4" do |form| %>
+      
+      <!-- Mobile: Stack vertical, Desktop: Flex horizontal -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <!-- Tipo -->
+        <div>
+          <%= form.label :type, "Tipo", class: "block text-sm font-medium text-slate-700 mb-1" %>
+          <%= form.select :type, 
+                          options_for_select([
+                            ['Todos os tipos', ''],
+                            ['💰 Depósitos', 'deposit'],
+                            ['🏆 Prêmios', 'tournament_prize'],
+                            ['🎫 Buy-ins', 'tournament_buy_in'],
+                            ['💸 Saques', 'cash_out'],
+                            ['🔄 Transferências', 'transfer'],
+                            ['⚙️ Ajustes', 'adjustment']
+                          ], params[:type]), 
+                          {},
+                          { class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" } %>
+        </div>
+
+        <!-- Data Inicial -->
+        <div>
+          <%= form.label :start_date, "Data Inicial", class: "block text-sm font-medium text-slate-700 mb-1" %>
+          <%= form.date_field :start_date, 
+                              value: params[:start_date],
+                              class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+        </div>
+
+        <!-- Data Final -->
+        <div>
+          <%= form.label :end_date, "Data Final", class: "block text-sm font-medium text-slate-700 mb-1" %>
+          <%= form.date_field :end_date, 
+                              value: params[:end_date],
+                              class: "w-full px-3 py-2 text-base border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+        </div>
+
+        <!-- Botões -->
+        <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 sm:items-end">
+          <%= form.submit "Filtrar", class: "w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors" %>
+          <%= link_to "Limpar", bankroll_entries_path, 
+                      class: "w-full sm:w-auto text-center bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium transition-colors" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Lista de Movimentações -->
+  <div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
+    <% if @bankroll_entries.any? %>
+      
+      <!-- Desktop: Tabela -->
+      <div class="hidden sm:block overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Data</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Descrição</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Tipo</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Torneio</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Valor</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-slate-200">
+            <% @bankroll_entries.each do |entry| %>
+              <tr class="hover:bg-slate-50">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                  <%= I18n.l(entry.entry_date, format: :short) %>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-900">
+                  <%= entry.description %>
+                  <% if entry.notes.present? %>
+                    <div class="text-xs text-slate-500 mt-1">
+                      <%= truncate(entry.notes, length: 50) %>
+                    </div>
+                  <% end %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                    <%= entry.income? ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
+                    <%= case entry.entry_type
+                        when 'deposit' then '💰 Depósito'
+                        when 'tournament_prize' then '🏆 Prêmio'
+                        when 'tournament_buy_in' then '🎫 Buy-in'
+                        when 'cash_out' then '💸 Saque'
+                        when 'transfer' then '🔄 Transferência'
+                        when 'adjustment' then '⚙️ Ajuste'
+                        else entry.entry_type.humanize
+                        end %>
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-900">
+                  <% if entry.tournament %>
+                    <%= link_to entry.tournament.name, tournament_path(entry.tournament), 
+                                class: "text-blue-600 hover:text-blue-700" %>
+                    <% if entry.position.present? %>
+                      <div class="text-xs text-slate-500">
+                        <%= entry.position %>º lugar
+                      </div>
+                    <% end %>
+                  <% else %>
+                    <span class="text-slate-400">-</span>
+                  <% end %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-medium">
+                  <span class="<%= entry.real_amount >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                    <%= entry.real_amount >= 0 ? '+' : '' %>R$ <%= number_with_precision(entry.real_amount.abs, precision: 2, delimiter: '.', separator: ',') %>
+                  </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <div class="flex justify-end space-x-2">
+                    <%= link_to "Ver", entry, 
+                                class: "text-blue-600 hover:text-blue-700" %>
+                    <%= link_to "Editar", edit_bankroll_entry_path(entry), 
+                                class: "text-slate-600 hover:text-slate-700" %>
+                    <%= link_to "Excluir", entry, 
+                                data: { 
+                                  turbo_method: :delete,
+                                  turbo_confirm: "Tem certeza que deseja excluir esta movimentação?" 
+                                },
+                                class: "text-red-600 hover:text-red-700" %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile: Cards -->
+      <div class="sm:hidden divide-y divide-slate-200">
+        <% @bankroll_entries.each do |entry| %>
+          <div class="p-4">
+            <!-- Header do card -->
+            <div class="flex justify-between items-start mb-3">
+              <div class="flex-1">
+                <h3 class="text-sm font-medium text-slate-900">
+                  <%= entry.description %>
+                </h3>
+                <p class="text-xs text-slate-500 mt-1">
+                  <%= I18n.l(entry.entry_date, format: :short) %>
+                </p>
+              </div>
+              <div class="text-right ml-4">
+                <span class="text-lg font-semibold <%= entry.real_amount >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                  <%= entry.real_amount >= 0 ? '+' : '' %>R$ <%= number_with_precision(entry.real_amount.abs, precision: 2, delimiter: '.', separator: ',') %>
+                </span>
+              </div>
+            </div>
+
+            <!-- Badges e informações -->
+            <div class="flex flex-wrap gap-2 mb-3">
+              <!-- Tipo -->
+              <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                <%= entry.income? ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
+                <%= case entry.entry_type
+                    when 'deposit' then '💰 Depósito'
+                    when 'tournament_prize' then '🏆 Prêmio'
+                    when 'tournament_buy_in' then '🎫 Buy-in'
+                    when 'cash_out' then '💸 Saque'
+                    when 'transfer' then '🔄 Transferência'
+                    when 'adjustment' then '⚙️ Ajuste'
+                    else entry.entry_type.humanize
+                    end %>
+              </span>
+
+              <!-- Torneio -->
+              <% if entry.tournament %>
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  🏆 <%= truncate(entry.tournament.name, length: 15) %>
+                </span>
+                <% if entry.position.present? %>
+                  <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-800">
+                    <%= entry.position %>º lugar
+                  </span>
+                <% end %>
+              <% end %>
+            </div>
+
+            <!-- Observações -->
+            <% if entry.notes.present? %>
+              <div class="text-xs text-slate-600 mb-3 italic">
+                <%= truncate(entry.notes, length: 60) %>
+              </div>
+            <% end %>
+
+            <!-- Ações -->
+            <div class="flex justify-end space-x-3 text-sm">
+              <%= link_to "Ver", entry, 
+                          class: "text-blue-600 hover:text-blue-700 font-medium" %>
+              <%= link_to "Editar", edit_bankroll_entry_path(entry), 
+                          class: "text-slate-600 hover:text-slate-700 font-medium" %>
+              <%= link_to "Excluir", entry, 
+                          data: { 
+                            turbo_method: :delete,
+                            turbo_confirm: "Tem certeza que deseja excluir esta movimentação?" 
+                          },
+                          class: "text-red-600 hover:text-red-700 font-medium" %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <!-- Estado vazio -->
+      <div class="text-center py-12">
+        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <span class="text-slate-500 text-2xl">💰</span>
+        </div>
+        <h3 class="text-lg font-medium text-slate-900 mb-2">Nenhuma movimentação encontrada</h3>
+        <p class="text-slate-600 mb-4">
+          <%= params.any? ? "Tente ajustar os filtros" : "Registre sua primeira movimentação" %>
+        </p>
+        <% unless params.any? %>
+          <%= link_to "Nova Movimentação", new_bankroll_entry_path, 
+                      class: "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

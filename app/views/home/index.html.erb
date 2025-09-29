@@ -1,0 +1,233 @@
+
+<% if user_signed_in? %>
+  <!-- Dashboard -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
+        <p class="text-slate-600">
+          Bem-vindo <b><%= current_user.email.split('@').first %></b>!
+        </p>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <!-- Saldo Atual -->
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <div>
+          <p class="text-sm font-medium text-slate-600">Saldo Atual</p>
+          <p class="text-2xl font-bold text-slate-900">
+            R$ <%= number_with_precision(@current_balance, precision: 2, delimiter: '.', separator: ',') %>
+          </p>
+          <% profit_loss = @current_balance - (@bankroll&.initial_amount || 0) %>
+          <p class="text-sm <%= profit_loss >= 0 ? 'text-green-600' : 'text-red-600' %>">
+            <%= profit_loss >= 0 ? '+' : '' %>R$ <%= number_with_precision(profit_loss, precision: 2, delimiter: '.', separator: ',') %>
+          </p>
+        </div>
+      </div>
+
+      <!-- Torneios do Mês -->
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <div>
+          <p class="text-sm font-medium text-slate-600">Torneios (Mês)</p>
+          <p class="text-2xl font-bold text-slate-900">
+            <%= @monthly_stats[:tournaments_played] || 0 %>
+          </p>
+          <% if @monthly_stats[:itm_count]&.positive? %>
+            <p class="text-sm text-green-600">
+              <%= @monthly_stats[:itm_count] %> ITM
+            </p>
+          <% else %>
+            <p class="text-sm text-slate-500">0 ITM</p>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- Investido no Mês -->
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <div>
+          <p class="text-sm font-medium text-slate-600">Investido (Mês)</p>
+          <p class="text-2xl font-bold text-slate-900">
+            R$ <%= number_with_precision(@monthly_stats[:total_buy_ins] || 0, precision: 2, delimiter: '.', separator: ',') %>
+          </p>
+          <p class="text-sm text-slate-500">
+            Buy-ins
+          </p>
+        </div>
+      </div>
+
+      <!-- Resultado Mensal -->
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <div>
+          <p class="text-sm font-medium text-slate-600">Resultado (Mês)</p>
+          <% monthly_result = @monthly_stats[:monthly_result] || 0 %>
+          <p class="text-2xl font-bold <%= monthly_result >= 0 ? 'text-green-600' : 'text-red-600' %>">
+            <%= monthly_result >= 0 ? '+' : '' %>R$ <%= number_with_precision(monthly_result, precision: 2, delimiter: '.', separator: ',') %>
+          </p>
+          <% if @monthly_stats[:total_buy_ins]&.positive? %>
+            <% roi = (monthly_result / @monthly_stats[:total_buy_ins] * 100).round(1) %>
+            <p class="text-sm <%= roi >= 0 ? 'text-green-600' : 'text-red-600' %>">
+              ROI: <%= roi %>%
+            </p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions & Activity -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- Quick Actions -->
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h2 class="text-lg font-semibold text-slate-900 mb-4">Ações Rápidas</h2>
+        <div class="space-y-3">
+          <%= link_to new_bankroll_entry_path, class: "flex items-center p-3 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors" do %>
+            <div class="flex-shrink-0 w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+              <span class="text-green-600 text-sm font-bold">+</span>
+            </div>
+            <div class="ml-3">
+              <p class="text-sm font-medium text-slate-900">Adicionar Entrada</p>
+              <p class="text-sm text-slate-500">Registrar depósito ou ganho</p>
+            </div>
+          <% end %>
+
+          <%= link_to new_bankroll_entry_path(type: 'cash_out'), class: "flex items-center p-3 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors" do %>
+            <div class="flex-shrink-0 w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+              <span class="text-red-600 text-sm font-bold">-</span>
+            </div>
+            <div class="ml-3">
+              <p class="text-sm font-medium text-slate-900">Registrar Saída</p>
+              <p class="text-sm text-slate-500">Saque ou perda</p>
+            </div>
+          <% end %>
+
+          <%= link_to new_tournament_path, class: "flex items-center p-3 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors" do %>
+            <div class="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+              <span class="text-blue-600 text-sm font-bold">T</span>
+            </div>
+            <div class="ml-3">
+              <p class="text-sm font-medium text-slate-900">Novo Torneio</p>
+              <p class="text-sm text-slate-500">Cadastrar torneio</p>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h2 class="text-lg font-semibold text-slate-900 mb-4">Últimas Movimentações</h2>
+        <% if @recent_entries.any? %>
+          <div class="space-y-3">
+            <% @recent_entries.first(5).each do |entry| %>
+              <div class="flex justify-between items-center py-2 border-b border-slate-100 last:border-b-0">
+                <div class="flex-1">
+                  <p class="text-sm font-medium text-slate-900">
+                    <%= entry.description %>
+                  </p>
+                  <p class="text-xs text-slate-500">
+                    <%= I18n.l(entry.entry_date, format: :short) %>
+                    <% if entry.tournament %>
+                      • <%= entry.tournament.name %>
+                    <% end %>
+                  </p>
+                </div>
+                <div class="text-right">
+                  <p class="text-sm font-medium <%= entry.real_amount >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                    <%= entry.real_amount >= 0 ? '+' : '' %>R$ <%= number_with_precision(entry.real_amount.abs, precision: 2, delimiter: '.', separator: ',') %>
+                  </p>
+                  <p class="text-xs text-slate-500 capitalize">
+                    <%= case entry.entry_type
+                        when 'deposit' then 'Depósito'
+                        when 'tournament_prize' then 'Prêmio'
+                        when 'tournament_buy_in' then 'Buy-in'
+                        when 'cash_out' then 'Saque'
+                        else entry.entry_type.humanize
+                        end %>
+                  </p>
+                </div>
+              </div>
+            <% end %>
+          </div>
+          <div class="mt-4 text-center">
+            <%= link_to "Ver todas", bankroll_entries_path, 
+                        class: "text-blue-600 hover:text-blue-700 text-sm font-medium" %>
+          </div>
+        <% else %>
+          <div class="text-center py-12">
+            <p class="text-slate-600">Nenhuma movimentação ainda</p>
+            <p class="text-sm text-slate-500 mt-1">
+              <%= link_to "Registre sua primeira entrada", new_bankroll_entry_path, 
+                          class: "text-blue-600 hover:text-blue-700" %> para começar
+            </p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+<% else %>
+  <!-- Landing Page -->
+  <div class="bg-white">
+    <!-- Hero -->
+    <div class="relative overflow-hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+        <div class="text-center">
+          <h1 class="text-4xl md:text-6xl font-bold text-slate-900 mb-6">
+            Gerencie seu <span class="text-blue-600">Bankroll</span> de Poker
+          </h1>
+          <p class="text-xl text-slate-600 mb-8 max-w-3xl mx-auto">
+            Controle total sobre suas finanças no poker. Rastreie ganhos, perdas e tenha insights profissionais.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <!-- CORRIGIDO: usar usuarios/sign_up ao invés de registration -->
+            <%= link_to "Começar Gratuitamente", new_user_registration_path, 
+                        class: "bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-semibold transition-colors" %>
+            <%= link_to "Já tenho conta", new_user_session_path, 
+                        class: "bg-white hover:bg-slate-50 text-slate-900 px-8 py-3 rounded-lg font-semibold border border-slate-300 transition-colors" %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Features -->
+    <div class="bg-slate-50 py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16">
+          <h2 class="text-3xl font-bold text-slate-900 mb-4">
+            Por que escolher nosso sistema?
+          </h2>
+          <p class="text-xl text-slate-600">
+            Ferramentas profissionais para jogadores sérios
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="text-center">
+            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span class="text-blue-600 text-2xl">📊</span>
+            </div>
+            <h3 class="text-xl font-semibold text-slate-900 mb-2">Controle Total</h3>
+            <p class="text-slate-600">Acompanhe entradas e saídas com precisão profissional</p>
+          </div>
+
+          <div class="text-center">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span class="text-green-600 text-2xl">🏆</span>
+            </div>
+            <h3 class="text-xl font-semibold text-slate-900 mb-2">Gestão de Torneios</h3>
+            <p class="text-slate-600">Vincule cada entrada a torneios específicos</p>
+          </div>
+
+          <div class="text-center">
+            <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span class="text-purple-600 text-2xl">📈</span>
+            </div>
+            <h3 class="text-xl font-semibold text-slate-900 mb-2">Relatórios Detalhados</h3>
+            <p class="text-slate-600">Insights e gráficos para melhorar sua performance</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

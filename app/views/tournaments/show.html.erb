@@ -1,0 +1,254 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+  <!-- Breadcrumb (oculto no mobile) -->
+  <nav class="hidden sm:flex mb-8" aria-label="Breadcrumb">
+    <ol class="flex items-center space-x-4">
+      <li>
+        <%= link_to root_path, class: "text-slate-500 hover:text-slate-700" do %>
+          Dashboard
+        <% end %>
+      </li>
+      <li>
+        <svg class="flex-shrink-0 h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+        </svg>
+      </li>
+      <li>
+        <%= link_to tournaments_path, class: "text-slate-500 hover:text-slate-700" do %>
+          Torneios
+        <% end %>
+      </li>
+      <li>
+        <svg class="flex-shrink-0 h-5 w-5 text-slate-400" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+        </svg>
+      </li>
+      <li class="text-slate-900 font-medium">
+        <%= truncate(@tournament.name, length: 50) %>
+      </li>
+    </ol>
+  </nav>
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 sm:mb-8 gap-4">
+    <div>
+      <!-- Botão voltar no mobile -->
+      <div class="sm:hidden mb-4">
+        <%= link_to tournaments_path, class: "inline-flex items-center text-slate-600 hover:text-slate-900" do %>
+          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          Voltar
+        <% end %>
+      </div>
+      
+      <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+        <%= @tournament.name %>
+      </h1>
+      
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full <%= @tournament.access_type == 'public' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800' %>">
+          <%= @tournament.access_type == 'public' ? 'Público' : 'Privado' %>
+        </span>
+        
+        <% if @tournament.tournament_type.present? %>
+          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-800">
+            <%= @tournament.tournament_type.upcase %>
+          </span>
+        <% end %>
+        
+        <% if @tournament.format.present? %>
+          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800">
+            <%= @tournament.format.humanize %>
+          </span>
+        <% end %>
+      </div>
+    </div>
+    
+    <div class="flex flex-col sm:flex-row gap-2">
+      <%= link_to edit_tournament_path(@tournament), 
+                  class: "inline-flex items-center px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white font-medium rounded-lg transition-colors" do %>
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+        Editar
+      <% end %>
+      
+      <%= link_to new_bankroll_entry_path(tournament_id: @tournament.id), 
+                  class: "inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" do %>
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Nova Movimentação
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Grid de informações e movimentações -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Informações do Torneio -->
+    <div class="lg:col-span-1">
+      <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h2 class="text-lg font-semibold text-slate-900 mb-4">Informações do Torneio</h2>
+        
+        <dl class="space-y-3">
+          <div>
+            <dt class="text-sm font-medium text-slate-500">Buy-in</dt>
+            <dd class="text-lg font-semibold text-slate-900">
+              R$ <%= number_with_precision(@tournament.buy_in, precision: 2, delimiter: '.', separator: ',') %>
+            </dd>
+          </div>
+          
+          <% if @tournament.date %>
+            <div>
+              <dt class="text-sm font-medium text-slate-500">Data</dt>
+              <dd class="text-sm text-slate-900">
+                <%= l(@tournament.date, format: :long) %>
+              </dd>
+            </div>
+          <% end %>
+          
+          <% if @tournament.local.present? %>
+            <div>
+              <dt class="text-sm font-medium text-slate-500">Local</dt>
+              <dd class="text-sm text-slate-900"><%= @tournament.local %></dd>
+            </div>
+          <% end %>
+          
+          <% if @tournament.players_count %>
+            <div>
+              <dt class="text-sm font-medium text-slate-500">Jogadores</dt>
+              <dd class="text-sm text-slate-900"><%= @tournament.players_count %></dd>
+            </div>
+          <% end %>
+        </dl>
+
+        <% if @tournament.description.present? %>
+          <div class="mt-6 pt-6 border-t border-slate-200">
+            <h3 class="text-sm font-medium text-slate-500 mb-2">Observações</h3>
+            <p class="text-sm text-slate-700 whitespace-pre-line"><%= @tournament.description %></p>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Estatísticas das Movimentações -->
+      <div class="bg-white rounded-lg border border-slate-200 p-6 mt-6">
+        <h2 class="text-lg font-semibold text-slate-900 mb-4">Minhas Estatísticas</h2>
+        
+        <div class="space-y-4">
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-slate-600">Total Gasto</span>
+            <span class="font-semibold text-red-600">
+              - R$ <%= number_with_precision(@total_spent, precision: 2, delimiter: '.', separator: ',') %>
+            </span>
+          </div>
+          
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-slate-600">Total Ganho</span>
+            <span class="font-semibold text-green-600">
+              + R$ <%= number_with_precision(@total_won, precision: 2, delimiter: '.', separator: ',') %>
+            </span>
+          </div>
+          
+          <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+            <span class="text-sm font-medium text-slate-900">Resultado Líquido</span>
+            <span class="font-bold <%= @net_result >= 0 ? 'text-green-600' : 'text-red-600' %>">
+              <%= @net_result >= 0 ? '+' : '' %>R$ <%= number_with_precision(@net_result, precision: 2, delimiter: '.', separator: ',') %>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Movimentações -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div class="p-6 border-b border-slate-200">
+          <div class="flex justify-between items-center">
+            <h2 class="text-lg font-semibold text-slate-900">Minhas Movimentações</h2>
+            <span class="text-sm text-slate-500"><%= @bankroll_entries.count %> movimentação(ões)</span>
+          </div>
+        </div>
+
+        <% if @bankroll_entries.any? %>
+          <div class="divide-y divide-slate-200">
+            <% @bankroll_entries.each do |entry| %>
+              <div class="p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                      <% case entry.entry_type %>
+                      <% when 'tournament_buy_in' %>
+                        <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                          <span class="text-red-600 text-sm font-medium">🎫</span>
+                        </div>
+                      <% when 'tournament_prize' %>
+                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                          <span class="text-green-600 text-sm font-medium">🏆</span>
+                        </div>
+                      <% else %>
+                        <div class="w-8 h-8 bg-slate-100 rounded-full flex items-center justify-center">
+                          <span class="text-slate-600 text-sm font-medium">💰</span>
+                        </div>
+                      <% end %>
+                    </div>
+                    
+                    <div class="ml-4">
+                      <div class="text-sm font-medium text-slate-900">
+                        <%= entry.description %>
+                      </div>
+                      <div class="text-sm text-slate-500">
+                        <%= l(entry.entry_date, format: :short) %>
+                        <% if entry.position && entry.players_count %>
+                          • <%= entry.position %>º lugar de <%= entry.players_count %>
+                        <% end %>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="text-right">
+                    <div class="text-sm font-medium <%= entry.display_amount >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                      <%= entry.display_amount >= 0 ? '+' : '' %>R$ <%= number_with_precision(entry.display_amount.abs, precision: 2, delimiter: '.', separator: ',') %>
+                    </div>
+                    <div class="text-xs text-slate-500 capitalize">
+                      <%= entry.entry_type.humanize %>
+                    </div>
+                  </div>
+                </div>
+
+                <% if entry.description.present? %>
+                  <div class="mt-3 text-sm text-slate-600">
+                    <%= entry.description %>
+                  </div>
+                <% end %>
+
+                <div class="mt-3 flex justify-end space-x-2">
+                  <%= link_to "Ver", entry, class: "text-xs text-blue-600 hover:text-blue-900" %>
+                  <%= link_to "Editar", edit_bankroll_entry_path(entry), class: "text-xs text-slate-600 hover:text-slate-900" %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <!-- Estado vazio -->
+          <div class="text-center py-12">
+            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <h3 class="mt-4 text-sm font-medium text-slate-900">Nenhuma movimentação encontrada</h3>
+            <p class="mt-1 text-sm text-slate-500">Comece registrando uma participação neste torneio.</p>
+            <div class="mt-6">
+              <%= link_to new_bankroll_entry_path(tournament_id: @tournament.id), 
+                          class: "inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" do %>
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Registrar Participação
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
