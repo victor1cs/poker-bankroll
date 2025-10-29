@@ -21,7 +21,7 @@ gem "pg", "~> 1.1"
 # Puma web server
 gem "puma", ">= 5.0"
 # Rails framework
-gem "rails", "~> 8.0.2"
+gem "rails", "~> 8.1.1"
 # Rails internationalization
 gem "rails-i18n", "~> 8.0"
 # Redis client for Ruby
